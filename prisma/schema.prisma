@@ -1,0 +1,197 @@
+// DIGITAL FLOW — PostgreSQL schema (production persistence).
+// Local zero-config runs use the file-backed JSON store in lib/store.ts with the
+// exact same shapes; switch by implementing lib/store.ts with Prisma Client and
+// setting DATABASE_URL. Run: npx prisma migrate dev --name init
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+
+enum Role { admin analyst viewer }
+enum Verification { sample estimated observed }
+
+model User {
+  id String @id @default(cuid())
+  name String
+  email String @unique
+  passwordHash String
+  role Role @default(viewer)
+  emailVerified Boolean @default(false)
+  createdAt DateTime @default(now())
+  lastLoginAt DateTime?
+  sessions Session[]
+  devices Device[]
+  settings UserSettings?
+  @@index([email])
+}
+model Session {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent String?
+  ip String?
+  createdAt DateTime @default(now())
+  expiresAt DateTime?
+  @@index([userId])
+}
+model Device {
+  id String @id @default(cuid())
+  name String
+  type String
+  os String?
+  status String @default("registered")
+  ip String?
+  tokenHash String?
+  verificationStatus Verification @default(observed)
+  ownerId String?
+  owner User? @relation(fields: [ownerId], references: [id])
+  lastSeenAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([ownerId])
+}
+model Application {
+  id String @id @default(cuid())
+  name String @unique
+  category String
+  vendor String?
+  status String @default("not_connected")
+  verificationStatus Verification @default(sample)
+  lastActivityAt DateTime?
+}
+model Integration {
+  id String @id @default(cuid())
+  name String
+  provider String @unique
+  status String @default("disconnected")
+  authStatus String @default("not_authenticated")
+  permissions String[]
+  lastSyncAt DateTime?
+  error String?
+}
+model ActivityEvent {
+  id String @id @default(cuid())
+  type String
+  application String
+  device String
+  title String
+  description String @default("")
+  status String @default("ok")
+  source String
+  verificationStatus Verification @default(observed)
+  domain String?
+  ip String?
+  protocol String?
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+  @@index([application])
+  @@index([device])
+  @@index([type])
+}
+model NetworkConnection {
+  id String @id @default(cuid())
+  sourceIp String?
+  destIp String?
+  domain String?
+  protocol String
+  port Int?
+  device String
+  application String
+  status String @default("ok")
+  source String
+  verificationStatus Verification @default(observed)
+  createdAt DateTime @default(now())
+  @@index([domain])
+  @@index([createdAt])
+}
+model DnsEvent {
+  id String @id @default(cuid())
+  query String
+  recordType String @default("A")
+  device String
+  verificationStatus Verification @default(observed)
+  createdAt DateTime @default(now())
+  @@index([query])
+}
+model LoginEvent {
+  id String @id @default(cuid())
+  userEmail String
+  provider String
+  ip String?
+  userAgent String?
+  status String
+  verificationStatus Verification @default(observed)
+  createdAt DateTime @default(now())
+  @@index([userEmail])
+}
+model DataFlowNode {
+  id String @id
+  label String
+  category String
+  kind String
+  x Float
+  y Float
+  status String
+  ip String?
+  domain String?
+  protocol String?
+  source String
+  verificationStatus Verification @default(sample)
+  lastActivityAt DateTime?
+}
+model DataFlowEdge {
+  id String @id
+  source String
+  target String
+  label String
+  protocol String?
+  metadataSource String
+  verificationStatus Verification @default(estimated)
+  lastActivityAt DateTime?
+  @@index([source])
+  @@index([target])
+}
+model SecurityAlert {
+  id String @id @default(cuid())
+  title String
+  severity String @default("low")
+  status String @default("open")
+  description String
+  source String
+  verificationStatus Verification @default(observed)
+  createdAt DateTime @default(now())
+  @@index([status])
+}
+model Investigation {
+  id String @id @default(cuid())
+  title String
+  status String @default("open")
+  device String?
+  application String?
+  notes Json @default("[]")
+  createdBy String
+  createdAt DateTime @default(now())
+}
+model Notification {
+  id String @id @default(cuid())
+  title String
+  body String
+  read Boolean @default(false)
+  createdAt DateTime @default(now())
+}
+model AuditLog {
+  id String @id @default(cuid())
+  actor String
+  action String
+  detail String
+  ip String?
+  createdAt DateTime @default(now())
+  @@index([actor])
+  @@index([createdAt])
+}
+model UserSettings {
+  id String @id @default(cuid())
+  userId String @unique
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  theme String @default("dark")
+  alertPrefs Json @default("{}")
+  retentionDays Int @default(90)
+  privacy Json @default("{}")
+}

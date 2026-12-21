@@ -1,0 +1,28 @@
+services:
+  app:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
+      DATABASE_URL: postgresql://digitalflow:${POSTGRES_PASSWORD:-change-me}@postgres:5432/digitalflow?schema=public
+      REDIS_URL: redis://redis:6379
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:3000/api/integrations/gmail/callback}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+    depends_on: [postgres, redis]
+    volumes: ["app-data:/app/.data"]
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: digitalflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: digitalflow
+    volumes: ["pg-data:/var/lib/postgresql/data"]
+    ports: ["5432:5432"]
+  redis:
+    image: redis:7-alpine
+    volumes: ["redis-data:/data"]
+    ports: ["6379:6379"]
+volumes: { app-data: {}, pg-data: {}, redis-data: {} }

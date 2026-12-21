@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: digital-flow
+    runtime: node
+    plan: free
+    buildCommand: npm install --ignore-scripts && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false

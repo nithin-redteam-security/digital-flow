@@ -1,0 +1,44 @@
+{
+  "dependencies": {
+    "@prisma/client": "^6.19.0",
+    "@xyflow/react": "^12.8.0",
+    "framer-motion": "^12.0.0",
+    "lucide-react": "^0.544.0",
+    "next": "^15.5.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "recharts": "^3.2.0",
+    "ws": "^8.18.0"
+  },
+  "description": "DIGITAL FLOW \u2014 Digital Activity & Data Flow Intelligence Platform",
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.5.0",
+    "prisma": "^6.19.0",
+    "tailwindcss": "^3.4.17",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "digital-flow",
+  "private": true,
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev -p 3000",
+    "lint": "next lint",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:validate": "prisma validate",
+    "smoke": "node scripts/smoke.mjs",
+    "start": "next start",
+    "test": "tsx --test tests/*.test.ts",
+    "ws": "node server/ws.mjs",
+    "setup:gmail": "node scripts/setup-gmail.mjs"
+  },
+  "version": "1.0.0"
+}
