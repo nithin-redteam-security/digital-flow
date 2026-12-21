@@ -141,6 +141,19 @@ export default function Page() {
     return () => es.close();
   }, [user?.id]);
 
+
+  useEffect(() => {
+    if (!user) return;
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('gmail') === 'connected') {
+      window.history.replaceState({}, '', '/');
+      notify('Gmail connected — syncing real email metadata…');
+      api('/api/integrations/gmail/sync', { method: 'POST' })
+        .then(d => { notify(`Gmail real sync done: ${d.synced} new email event(s)`); setMod('timeline'); })
+        .catch((e: any) => notify(`Gmail sync error: ${e.message}`));
+    }
+  }, [user?.id]);
+
   const endpoint: Record<string, string> = { overview: '/api/overview', flow: '/api/graph', applications: '/api/applications', devices: '/api/devices', network: '/api/network', logins: '/api/login-activity', investigations: '/api/investigations', alerts: '/api/alerts', integrations: '/api/integrations', settings: '/api/settings', users: '/api/users', audit: '/api/audit-logs', reports: `/api/reports?type=${reportType}` };
   const load = useCallback(async () => {
     if (!user) return;

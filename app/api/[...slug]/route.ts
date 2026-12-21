@@ -317,7 +317,7 @@ async function handle(req: NextRequest, slug: string[]) {
         tok.seen.push(m.id); recorded++;
       }
       const integ = d.integrations.find((i: any) => i.provider === 'google');
-      integ.lastSyncAt = new Date().toISOString(); integ.error = null; save();
+      integ.lastSyncAt = new Date().toISOString(); integ.error = null; integ.status = 'connected'; markGmailObserved(d, tok.email); save();
       return ok({ synced: recorded, note: 'Metadata only (gmail.metadata scope); message bodies are not fetched or stored.' });
     } catch (e: any) {
       const integ = d.integrations.find((i: any) => i.provider === 'google');
@@ -326,6 +326,20 @@ async function handle(req: NextRequest, slug: string[]) {
     }
   }
   return err(`Unknown API route: ${method} /api/${path}`, 404);
+}
+
+
+function markGmailObserved(d: any, email?: string) {
+  const now = new Date().toISOString();
+  for (const n of d.nodes || []) {
+    if (n.id === 'gmail') { n.status = 'connected'; n.verificationStatus = 'observed'; n.source = `Gmail API${email ? ' (' + email + ')' : ''}`; n.lastActivityAt = now; }
+    if (n.id === 'google') { n.status = 'connected'; n.verificationStatus = 'observed'; n.source = 'Google OAuth / Gmail API'; n.lastActivityAt = now; }
+  }
+  for (const e of d.edges || []) {
+    if (['e1','e2','e10'].includes(e.id)) { e.verificationStatus = 'observed'; e.source = 'Gmail API'; }
+  }
+  const app = (d.applications || []).find((a: any) => a.id === 'app_gmail');
+  if (app) { app.status = 'connected'; app.verificationStatus = 'observed'; app.lastActivityAt = now; }
 }
 
 /* Gmail / Google OAuth callback must work before a session exists for login,
@@ -345,7 +359,7 @@ async function oauthCallback(req: NextRequest) {
       d.gmailTokens[state.sub] = { access_token: tokens.access_token, refresh_token: tokens.refresh_token || d.gmailTokens[state.sub]?.refresh_token, expires_at: Date.now() + (tokens.expires_in || 3600) * 1000, email: info.email, seen: d.gmailTokens[state.sub]?.seen || [] };
       const integ = d.integrations.find((i: any) => i.provider === 'google');
       integ.status = 'connected'; integ.authStatus = `connected as ${info.email || 'google account'}`; integ.error = null;
-      const app = d.applications.find((a: any) => a.id === 'app_gmail'); if (app) app.status = 'connected';
+      markGmailObserved(d, info.email);
       audit(state.email, 'gmail.connect', `Gmail connected (${info.email || ''})`, ipOf(req)); save();
       return NextResponse.redirect(new URL('/?gmail=connected', req.url));
     }
