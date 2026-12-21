@@ -13,8 +13,9 @@ const assert = (c, m) => { if (!c) { console.error('FAIL:', m); process.exitCode
 
 let r = await call('/api/health'); assert(r.j.data.status === 'up', 'health up');
 r = await call('/api/overview'); assert(r.status === 401, 'overview protected when logged out');
-r = await call('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: 'admin@digitalflow.local', password: 'DigitalFlow@123' }) });
-assert(r.j.ok && cookie, 'demo admin login + session cookie');
+const smokeEmail = `smoke-${Date.now()}@example.com`;
+r = await call('/api/auth/register', { method: 'POST', body: JSON.stringify({ name: 'Smoke Test', email: smokeEmail, password: 'SmokeTest@123' }) });
+assert(r.j.ok && cookie, 'real account register + session cookie');
 r = await call('/api/overview'); assert(r.j.ok && typeof r.j.data.stats.totalEvents === 'number', 'overview stats from backend');
 r = await call('/api/graph'); assert(r.j.data.nodes.length >= 10 && r.j.data.edges.length >= 10, 'graph nodes/edges');
 r = await call('/api/events/ingest', { method: 'POST', body: JSON.stringify({ type: 'network', application: 'SmokeTest', device: 'Windows Laptop', title: 'Smoke ingest event', domain: 'example.com', protocol: 'TLS' }) });

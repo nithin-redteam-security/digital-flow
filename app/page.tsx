@@ -418,7 +418,7 @@ function EventDetail({ e, close }: { e: any; close: () => void }) {
 
 function AuthScreen({ onLogin }: { onLogin: (u: any) => void }) {
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login');
-  const [form, setForm] = useState({ name: '', email: 'admin@digitalflow.local', password: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [msg, setMsg] = useState('');
   const submit = async (ev: any) => {
     ev.preventDefault(); setMsg('');
@@ -443,11 +443,9 @@ function AuthScreen({ onLogin }: { onLogin: (u: any) => void }) {
         <button onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>{mode === 'login' ? 'Create account' : 'Back to login'}</button>
         <button onClick={() => setMode('forgot')}>Forgot password?</button>
       </div>
-      <button className="btn btn-ghost w-full justify-center mt-4" onClick={() => { window.location.href = '/api/auth/google'; }}>Continue with Google (OAuth)</button>
+      <button className="btn btn-primary w-full justify-center !py-3 mt-4" onClick={() => { window.location.href = '/api/auth/google'; }}>Continue with Google — real ID + Gmail</button>
       <div className="text-xs text-slate-500 mt-5 border-t border-slate-800 pt-3">
-        Demo accounts (seeded, labelled sample — change the password after first login):<br />
-        <code>admin@digitalflow.local</code> / <code>DigitalFlow@123</code> (admin)<br />
-        <code>analyst@digitalflow.local</code> / <code>DigitalFlow@123</code> (analyst)
+        No demo accounts. Sign in with your real Google ID — the same consent connects Gmail metadata and syncs your real email activity. First real account becomes admin.
       </div>
     </motion.div>
   </div>;

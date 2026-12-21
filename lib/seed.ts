@@ -17,14 +17,8 @@ const h = 3600_000;
 const iso = (t: number) => new Date(t).toISOString();
 
 export function seedDB(): DB {
-  const users = [
-    { id: 'usr_admin', name: 'Nithin (Admin)', email: 'admin@digitalflow.local', role: 'admin', passwordHash: hashPassword('DigitalFlow@123'), emailVerified: true, createdAt: iso(now - 30 * 24 * h), lastLoginAt: iso(now - 2 * h) },
-    { id: 'usr_analyst', name: 'Demo Analyst', email: 'analyst@digitalflow.local', role: 'analyst', passwordHash: hashPassword('DigitalFlow@123'), emailVerified: true, createdAt: iso(now - 20 * 24 * h), lastLoginAt: iso(now - 26 * h) },
-  ];
-  const devices = [
-    { id: 'dev_iphone', name: 'iPhone 17', type: 'phone', os: 'iOS', status: 'registered', lastSeenAt: iso(now - 1 * h), ip: null, tokenHash: null, verificationStatus: 'sample', ownerId: 'usr_admin' },
-    { id: 'dev_laptop', name: 'Windows Laptop', type: 'laptop', os: 'Windows 11', status: 'registered', lastSeenAt: iso(now - 3 * h), ip: null, tokenHash: null, verificationStatus: 'sample', ownerId: 'usr_admin' },
-  ];
+  const users: any[] = []; // real accounts only — first Google/register user becomes admin
+  const devices: any[] = []; // register real devices in-app
   const applications = [
     { id: 'app_gmail', name: 'Gmail', category: 'email', vendor: 'Google', status: 'not_connected', lastActivityAt: null, verificationStatus: 'sample' },
     { id: 'app_whatsapp', name: 'WhatsApp Business', category: 'messaging', vendor: 'Meta', status: 'not_connected', lastActivityAt: null, verificationStatus: 'sample' },
@@ -64,49 +58,23 @@ export function seedDB(): DB {
     edge('e10', 'laptop', 'gmail', 'mail metadata'), edge('e11', 'google', 'cloud', 'cloud', 'estimated'),
     edge('e12', 'iphone', 'endpoints', 'network', 'sample'),
   ];
-  const kinds: [string, string, string][] = [
-    ['email', 'Gmail', 'Sample email metadata event'], ['message', 'WhatsApp Business', 'Sample message status event'],
-    ['dns', 'Browser', 'Sample DNS lookup'], ['web', 'Browser', 'Sample website visit'],
-    ['login', 'Google Services', 'Sample login event'], ['network', 'Network', 'Sample TCP connection metadata'],
-    ['device', 'iPhone 17', 'Sample device heartbeat'],
-  ];
-  const events = Array.from({ length: 56 }, (_, i) => {
-    const [type, app, title] = kinds[i % kinds.length];
-    return {
-      id: `evt_sample_${i + 1}`, type, application: app, device: i % 2 ? 'Windows Laptop' : 'iPhone 17',
-      title, description: `${title} — SAMPLE data, not live activity. Connect an integration or POST to /api/events/ingest for observed events.`,
-      status: i % 9 === 0 ? 'warning' : 'ok', source: 'sample seed', verificationStatus: 'sample',
-      domain: type === 'dns' || type === 'web' ? ['github.com', 'mail.google.com', 'example.com'][i % 3] : null,
-      ip: null, protocol: type === 'dns' ? 'UDP/53' : 'TLS', createdAt: iso(now - i * 3 * h),
-    };
-  });
-  const network = events.filter(e => ['network', 'dns', 'web'].includes(e.type)).map((e, i) => ({
-    id: `net_${i + 1}`, sourceIp: null, destIp: null, domain: e.domain, protocol: e.protocol,
-    port: e.protocol === 'UDP/53' ? 53 : 443, device: e.device, application: e.application,
-    status: e.status, verificationStatus: 'sample', source: 'sample seed', createdAt: e.createdAt,
-  }));
-  const dns = network.filter(n => n.protocol === 'UDP/53').map((n, i) => ({ id: `dns_${i + 1}`, query: n.domain, recordType: 'A', device: n.device, verificationStatus: 'sample', createdAt: n.createdAt }));
-  const loginEvents = [
-    { id: 'login_1', userEmail: 'admin@digitalflow.local', provider: 'password', ip: null, userAgent: 'sample seed', status: 'success', verificationStatus: 'sample', createdAt: iso(now - 2 * h) },
-    { id: 'login_2', userEmail: 'analyst@digitalflow.local', provider: 'password', ip: null, userAgent: 'sample seed', status: 'success', verificationStatus: 'sample', createdAt: iso(now - 26 * h) },
-  ];
+  const events: any[] = []; const network: any[] = []; const dns: any[] = []; // real events only
+  const loginEvents: any[] = [];
   const alerts = [
     { id: 'al_1', title: 'Gmail integration not connected', severity: 'medium', status: 'open', description: 'No observed email metadata will appear until Google OAuth credentials are configured and Gmail is connected.', source: 'integration health', verificationStatus: 'observed', createdAt: iso(now - 4 * h) },
     { id: 'al_2', title: 'Sample topology in use', severity: 'low', status: 'open', description: 'Graph nodes/edges labelled sample/estimated are illustrative, not observed traffic.', source: 'system', verificationStatus: 'observed', createdAt: iso(now - 4 * h) },
   ];
-  const investigations = [
-    { id: 'inv_1', title: 'Sample investigation — mail flow path', status: 'open', device: 'iPhone 17', application: 'Gmail', notes: [{ text: 'Sample note: follow Device → Gmail → Google Services → Recipient in the graph. Relationships are estimated until Gmail is connected.', at: iso(now - 5 * h), by: 'admin@digitalflow.local' }], createdBy: 'admin@digitalflow.local', createdAt: iso(now - 5 * h) },
-  ];
+  const investigations: any[] = [];
   const notifications = [
-    { id: 'nt_1', title: 'Welcome to DIGITAL FLOW', body: 'Sample topology loaded. Connect Gmail / WhatsApp Business or ingest device events for observed data.', read: false, createdAt: iso(now - h) },
+    { id: 'nt_1', title: 'Welcome to DIGITAL FLOW', body: 'Sign in with your real Google ID to connect Gmail and sync real email metadata.', read: false, createdAt: iso(now - h) },
   ];
   const auditLogs = [
-    { id: 'aud_1', actor: 'system', action: 'seed.created', detail: 'Sample topology and demo users seeded', ip: null, createdAt: iso(now - 30 * 24 * h) },
+    { id: 'aud_1', actor: 'system', action: 'seed.created', detail: 'Real-account workspace initialized (no demo users, no sample events)', ip: null, createdAt: iso(now - 30 * 24 * h) },
   ];
   return {
     users, sessions: [], devices, applications, integrations, events, network, dns, loginEvents,
     nodes, edges, alerts, investigations, notifications, auditLogs,
-    settings: { usr_admin: { theme: 'dark', alertPrefs: { newDevice: true, unusualLogin: true, unknownApp: true, integrationFailure: true }, retentionDays: 90, privacy: { shareMetadata: false } } },
+    settings: { _default: { theme: 'dark', alertPrefs: { newDevice: true, unusualLogin: true, unknownApp: true, integrationFailure: true }, retentionDays: 90, privacy: { shareMetadata: false } } },
     gmailTokens: {},
   };
 }

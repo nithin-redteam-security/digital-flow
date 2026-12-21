@@ -15,7 +15,20 @@ const g = globalThis as any;
 export function db(): DB {
   if (g.__df_db) return g.__df_db;
   try {
-    if (existsSync(file)) { g.__df_db = JSON.parse(readFileSync(file, 'utf8')); return g.__df_db; }
+    if (existsSync(file)) { g.__df_db = JSON.parse(readFileSync(file, 'utf8'));
+      const before = (g.__df_db.users || []).length;
+      g.__df_db.users = (g.__df_db.users || []).filter((u: any) => !String(u.email).endsWith('@digitalflow.local'));
+      for (const k of Object.keys(g.__df_db.gmailTokens || {})) if (!g.__df_db.users.some((u: any) => u.id === k)) delete g.__df_db.gmailTokens[k];
+      const d0=g.__df_db;
+      d0.events=(d0.events||[]).filter((e:any)=>e.verificationStatus!=='sample');
+      d0.network=(d0.network||[]).filter((e:any)=>e.verificationStatus!=='sample');
+      d0.dns=(d0.dns||[]).filter((e:any)=>e.verificationStatus!=='sample');
+      d0.loginEvents=(d0.loginEvents||[]).filter((e:any)=>e.verificationStatus!=='sample');
+      d0.devices=(d0.devices||[]).filter((e:any)=>e.verificationStatus!=='sample');
+      d0.investigations=(d0.investigations||[]).filter((e:any)=>!String(e.title).startsWith('Sample'));
+      d0.alerts=(d0.alerts||[]).filter((e:any)=>e.id!=='al_2');
+      save();
+      return g.__df_db; }
   } catch { /* fall through to reseed */ }
   g.__df_db = seedDB();
   save();

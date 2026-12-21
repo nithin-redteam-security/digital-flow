@@ -91,7 +91,7 @@ async function handle(req: NextRequest, slug: string[]) {
     if (!b.name || !/^\S+@\S+\.\S+$/.test(b.email || '') || String(b.password || '').length < 8) return err('Name, valid email and password (8+ chars) required');
     if (d.users.some((u: any) => u.email === b.email.toLowerCase())) return err('Account already exists for this email', 409);
     const verifyToken = newToken();
-    const user = { id: newId('usr'), name: String(b.name).slice(0, 80), email: b.email.toLowerCase(), role: 'viewer' as Role, passwordHash: hashPassword(b.password), emailVerified: false, verifyTokenHash: sha256(verifyToken), createdAt: new Date().toISOString(), lastLoginAt: null };
+    const user = { id: newId('usr'), name: String(b.name).slice(0, 80), email: b.email.toLowerCase(), role: (d.users.length === 0 ? 'admin' : 'viewer') as Role, passwordHash: hashPassword(b.password), emailVerified: false, verifyTokenHash: sha256(verifyToken), createdAt: new Date().toISOString(), lastLoginAt: null };
     d.users.push(user); audit(user.email, 'auth.register', 'Account registered', ipOf(req)); save();
     const res = loginUser(req, user);
     if (process.env.NODE_ENV !== 'production') { const j = await res.clone().json(); j.data.devEmailVerifyToken = verifyToken; j.data.note = 'No mail provider configured: verification token returned in non-production only.'; return NextResponse.json(j, { headers: { 'Set-Cookie': res.headers.get('set-cookie') || '' } }); }
@@ -131,7 +131,7 @@ async function handle(req: NextRequest, slug: string[]) {
   if (path === 'auth/google' && method === 'GET') {
     if (!googleConfigured()) return err('Google OAuth not configured: set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (see README)', 501);
     const state = createSessionToken({ sub: 'google-login', email: '', role: 'viewer', name: 'google-login' }, 600);
-    return NextResponse.redirect(googleAuthUrl(state, ['openid', 'email', 'profile']));
+    return NextResponse.redirect(googleAuthUrl(state, ['openid', 'email', 'profile', 'https://www.googleapis.com/auth/gmail.metadata']));
   }
   if (path === 'auth/me' && method === 'GET') {
     const s = auth(req); if (!s) return err('Not authenticated', 401);
@@ -367,11 +367,17 @@ async function oauthCallback(req: NextRequest) {
     if (!info.email) return err('Google did not return an email', 502);
     let user = d.users.find((u: any) => u.email === info.email.toLowerCase());
     if (!user) {
-      user = { id: newId('usr'), name: info.name || info.email, email: info.email.toLowerCase(), role: 'viewer', passwordHash: hashPassword(newToken()), emailVerified: !!info.email_verified, createdAt: new Date().toISOString(), lastLoginAt: null };
+      user = { id: newId('usr'), name: info.name || info.email, email: info.email.toLowerCase(), role: d.users.length === 0 ? 'admin' : 'viewer', passwordHash: hashPassword(newToken()), emailVerified: !!info.email_verified, createdAt: new Date().toISOString(), lastLoginAt: null };
       d.users.push(user);
-    }
+    } else if (!d.users.some((u: any) => u.role === 'admin')) user.role = 'admin';
+    // Same consent also connects Gmail (metadata) for this real account.
+    d.gmailTokens[user.id] = { access_token: tokens.access_token, refresh_token: tokens.refresh_token || d.gmailTokens[user.id]?.refresh_token, email: info.email, connectedAt: new Date().toISOString(), seen: d.gmailTokens[user.id]?.seen || [] };
+    const integ = d.integrations.find((i: any) => i.provider === 'google');
+    if (integ) { integ.status = 'connected'; integ.authStatus = `connected as ${info.email}`; integ.error = null; }
+    markGmailObserved(d, info.email);
+    audit(user.email, 'auth.google_login', `Google login + Gmail connected (${info.email})`, ipOf(req)); save();
     const res = loginUser(req, user, 'google');
-    return NextResponse.redirect(new URL('/', req.url), { headers: { 'Set-Cookie': res.headers.get('set-cookie') || '' } });
+    return NextResponse.redirect(new URL('/?gmail=connected', req.url), { headers: { 'Set-Cookie': res.headers.get('set-cookie') || '' } });
   } catch (e: any) { return err(e.message, 502); }
 }
 
