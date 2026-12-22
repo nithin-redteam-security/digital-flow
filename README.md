@@ -1,5 +1,7 @@
 # DIGITAL FLOW
 
+**🚀 Live app: https://digital-flow-8as3.onrender.com**
+
 **Digital Activity & Data Flow Intelligence Platform**
 *Understand everything that happens across your digital world.*
 
@@ -8,12 +10,13 @@ activity timeline, network intelligence, investigations, alerts, integrations,
 reports, RBAC user management and audit logs — all wired to real backend APIs.
 
 > **Honesty rule built into the product:** every record carries
-> `verificationStatus: sample | estimated | observed`. The seeded topology and
-> events are **SAMPLE/ESTIMATED** so the graph is explorable before any provider
-> is connected; they are never presented as live activity. Observed data only
-> arrives via Gmail sync, WhatsApp Business webhooks, or authenticated device
-> event ingest. No TLS interception, no personal-WhatsApp access claims, no
-> secret monitoring — authorized devices/accounts only.
+> `verificationStatus: sample | estimated | observed`. The **live deployment
+> has no demo accounts and no sample events** — sign in with a real Google
+> account; Gmail metadata connects and syncs in the same consent, and the
+> first real account becomes admin. Observed data only arrives via Gmail sync,
+> WhatsApp Business webhooks, or authenticated device event ingest. No TLS
+> interception, no personal-WhatsApp access claims, no secret monitoring —
+> authorized devices/accounts only.
 
 ## Quick start (zero-config local)
 
@@ -23,7 +26,7 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
-Demo accounts (seeded, change password after first login):
+Local-dev seed accounts only (not present on the live deployment; change password after first local login):
 `admin@digitalflow.local / DigitalFlow@123` (admin) ·
 `analyst@digitalflow.local / DigitalFlow@123` (analyst)
 
